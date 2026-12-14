@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'cubits/auth_cubit.dart';
+import 'cubits/book_cubit.dart';
+import 'cubits/category_cubit.dart';
 import 'cubits/favorit_cubit.dart';
 import 'cubits/cart_cubit.dart';
 import 'cubits/review_cubit.dart';
@@ -25,17 +28,14 @@ class IkapiApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider<FavoriteCubit>(
-          create: (context) => FavoriteCubit(),
-        ),
-        BlocProvider<CartCubit>(
-          create: (context) => CartCubit(),
-        ),
-        BlocProvider<ReviewCubit>(
-          create: (context) => ReviewCubit(),
-        ),
+        BlocProvider<AuthCubit>(create: (_) => AuthCubit()..checkSession()),
+        BlocProvider<BookCubit>(create: (_) => BookCubit()..loadBooks()),
+        BlocProvider<CategoryCubit>(create: (_) => CategoryCubit()..loadCategories()),
+        BlocProvider<FavoriteCubit>(create: (_) => FavoriteCubit()),
+        BlocProvider<CartCubit>(create: (_) => CartCubit()),
+        BlocProvider<ReviewCubit>(create: (_) => ReviewCubit()),
         BlocProvider<ThemeCubit>(
-          create: (context) => ThemeCubit(
+          create: (_) => ThemeCubit(
             initialMode: initialDarkMode ? ThemeMode.dark : ThemeMode.light,
           ),
         ),
