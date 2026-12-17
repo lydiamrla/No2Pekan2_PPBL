@@ -1,13 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../db/pengaturan_helper.dart';
+import '../services/local_db.dart';
 
 class ThemeCubit extends Cubit<ThemeMode> {
-  ThemeCubit({ThemeMode initialMode = ThemeMode.light}) : super(initialMode);
+  final LocalDb db = LocalDb.instance;
+
+  ThemeCubit(ThemeMode initialMode) : super(initialMode);
+
+  bool get isDark => state == ThemeMode.dark;
+
+  static Future<ThemeMode> loadSavedTheme() async {
+    final value = await LocalDb.instance.getSetting('theme_mode');
+    return value == 'dark' ? ThemeMode.dark : ThemeMode.light;
+  }
 
   Future<void> toggleTheme() async {
-    final jadiGelap = state != ThemeMode.dark;
-    await PengaturanHelper.instance.simpanDarkMode(jadiGelap);
-    emit(jadiGelap ? ThemeMode.dark : ThemeMode.light);
+    final newMode = isDark ? ThemeMode.light : ThemeMode.dark;
+    emit(newMode);
+    await db.saveSetting('theme_mode', newMode.name);
   }
 }

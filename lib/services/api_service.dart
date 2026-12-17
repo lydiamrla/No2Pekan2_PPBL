@@ -2,29 +2,24 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../config/api_config.dart';
 import '../models/book.dart';
 import '../models/category.dart';
+import 'local_db.dart';
 
 typedef JsonMap = Map<String, dynamic>;
 typedef HeaderMap = Map<String, String>;
 
 class ApiService {
-  Future<String?> getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('auth_token');
+  final LocalDb db = LocalDb.instance;
+
+  Future<String?> getToken() => db.getToken();
+
+  Future<void> saveToken(String token, {JsonMap? user}) async {
+    await db.saveSession(token, user ?? {});
   }
 
-  Future<void> saveToken(String token) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('auth_token', token);
-  }
-
-  Future<void> clearToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('auth_token');
-  }
+  Future<void> clearToken() => db.clearSession();
 
   Future<HeaderMap> _headers({bool jsonBody = true}) async {
     final token = await getToken();
@@ -58,8 +53,11 @@ class ApiService {
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       final token = data['token'] ?? data['access_token'];
-      if (token != null) await saveToken(token);
-      return data['user'] as JsonMap;
+      final user = data['user'] as JsonMap;
+      if (token != null) {
+        await db.saveSession(token, user);
+      }
+      return user;
     }
     throw Exception(_extractError(res));
   }
@@ -79,8 +77,11 @@ class ApiService {
     if (res.statusCode == 201 || res.statusCode == 200) {
       final data = jsonDecode(res.body);
       final token = data['token'] ?? data['access_token'];
-      if (token != null) await saveToken(token);
-      return data['user'] as JsonMap;
+      final user = data['user'] as JsonMap;
+      if (token != null) {
+        await db.saveSession(token, user);
+      }
+      return user;
     }
     throw Exception(_extractError(res));
   }
@@ -89,7 +90,9 @@ class ApiService {
     final res = await http.get(Uri.parse(ApiConfig.me), headers: await _headers());
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
-      return (data['user'] ?? data) as JsonMap;
+      final user = (data['user'] ?? data) as JsonMap;
+      await db.updateSessionUser(user);
+      return user;
     }
     throw Exception(_extractError(res));
   }
